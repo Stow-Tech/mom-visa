@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estado de Cuenta — Viaje de Mamá a Canadá</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --ivory:#F5F1E8;--panel:#FBF9F3;--ink:#16243A;--ink-soft:#4A5568;
+    --gold:#B08D3F;--gold-soft:#C9A961;--line:rgba(22,36,58,.12);
+    --green:#2F6B4F;--burgundy:#9B3B3B;
+    --shadow:0 1px 2px rgba(22,36,58,.04),0 8px 30px rgba(22,36,58,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ivory);color:var(--ink);font-family:'Inter',sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:60px}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line);background:var(--panel);padding:28px 0 24px}
+  .brand{display:flex;align-items:center;gap:16px}
+  .monogram{width:46px;height:46px;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--gold);letter-spacing:1px}
+  .brand h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:30px;letter-spacing:.3px;line-height:1.1}
+  .brand .sub{font-size:12.5px;color:var(--ink-soft);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+  .statusbar{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+  .status{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:#fff}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(176,141,63,.18)}
+  .dot.live{background:var(--green);box-shadow:0 0 0 3px rgba(47,107,79,.2)}
+  .login-screen{display:none;min-height:62vh;align-items:center;justify-content:center;padding:60px 24px}
+  .login-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);width:100%;max-width:380px;padding:42px 36px;text-align:center}
+  .login-card .monogram{margin:0 auto 20px}
+  .login-card h2{font-family:'Cormorant Garamond',serif;font-size:27px;font-weight:600}
+  .login-card .tag{font-size:11.5px;color:var(--ink-soft);letter-spacing:1.5px;text-transform:uppercase;margin:6px 0 26px}
+  .login-card .field{margin-bottom:14px;text-align:left}
+  .login-card .btn{width:100%;margin-top:8px;padding:12px}
+  .login-err{color:var(--burgundy);font-size:12.5px;margin-top:14px;min-height:16px}
+  #appContent{display:none}
+  body.viewer .form, body.viewer .addp{display:none}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:32px 0}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(var(--gold),var(--gold-soft))}
+  .kpi .label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-soft)}
+  .kpi .value{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:600;margin-top:6px}
+  .kpi .value.sm{font-size:26px}
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:28px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow)}
+  .card-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .card-head h2{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600}
+  .card-head .hint{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-soft);font-weight:600;text-align:left;padding:12px 22px;border-bottom:1px solid var(--line)}
+  th.r,td.r{text-align:right}
+  td{padding:14px 22px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:rgba(176,141,63,.05)}
+  .total-row td{border-top:2px double var(--gold)}
+  .total-row:hover{background:transparent}
+  .total-row td:first-child{font-family:'Cormorant Garamond',serif;font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-soft)}
+  .total-row .monto{color:var(--ink)}
+  .concepto{font-weight:500}
+  .cat{display:inline-block;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-soft);border:1px solid var(--line);border-radius:3px;padding:2px 8px;margin-top:4px}
+  .monto{font-weight:600;font-family:'Cormorant Garamond',serif;font-size:18px}
+  .lnk{color:var(--gold);text-decoration:none;font-size:12.5px;font-weight:500;white-space:nowrap}
+  .lnk:hover{text-decoration:underline}
+  .lnk-edit{background:none;border:none;color:var(--gold);cursor:pointer;font-size:13px;padding:2px 5px}
+  .lnk-edit:hover{color:var(--ink)}
+  .no-lnk{font-size:12px;color:#b9b2a3;font-style:italic}
+  .del{background:none;border:none;color:#c0b9aa;cursor:pointer;font-size:16px;line-height:1;padding:4px}
+  .del:hover{color:var(--burgundy)}
+  .empty{padding:40px 22px;text-align:center;color:var(--ink-soft);font-style:italic}
+  .form{padding:18px 22px;border-top:1px solid var(--line);background:#fff}
+  .form h3{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+  .frow{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px;margin-bottom:12px}
+  .frow2{display:grid;grid-template-columns:1fr 1.6fr auto;gap:12px;align-items:end}
+  label{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px}
+  input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:3px;font-family:'Inter',sans-serif;font-size:13.5px;color:var(--ink);background:var(--ivory)}
+  input:focus,select:focus{outline:none;border-color:var(--gold);background:#fff}
+  .btn{background:var(--ink);color:var(--ivory);border:none;border-radius:3px;padding:10px 22px;font-size:12.5px;letter-spacing:1px;text-transform:uppercase;font-weight:500;cursor:pointer;transition:background .2s;white-space:nowrap}
+  .btn:hover{background:#0d1726}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line)}
+  .btn-ghost:hover{background:#fff;color:var(--ink)}
+  .person{padding:16px 22px;border-bottom:1px solid var(--line)}
+  .person:last-child{border-bottom:none}
+  .person-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .person-name{font-weight:600;font-size:15px;border:none;background:none;color:var(--ink);width:auto;flex:1;padding:2px 0}
+  .person-name:focus{outline:none;border-bottom:1px solid var(--gold)}
+  .bal{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600}
+  .bal-state{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;display:block;text-align:right}
+  .person-detail{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink-soft);margin-top:6px}
+  .person-detail b{color:var(--ink);font-weight:600}
+  .settle-foot{padding:16px 22px;background:#fff;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:center}
+  .settle-foot span{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold)}
+  .settle-foot b{color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:20px}
+  .addp{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px}
+  .toolbar{display:flex;justify-content:flex-end;gap:10px;margin:22px 0 6px}
+  footer{text-align:center;font-size:11px;color:#b9b2a3;letter-spacing:1px;margin-top:40px}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.frow,.frow2{grid-template-columns:1fr}}
+  @media print{.form,.addp,.del,.lnk-edit,.toolbar,.btn,.statusbar{display:none}body{background:#fff}.card,.kpi{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="monogram">CA</div>
+      <div>
+        <h1>Viaje de Mamá a Canadá</h1>
+        <div class="sub">Estado de cuenta &middot; Aportaciones familiares</div>
+      </div>
+    </div>
+    <div class="statusbar" id="statusbar" style="display:none">
+      <div class="status"><span class="dot" id="roleDot"></span> <span id="roleText">—</span></div>
+      <div class="status"><span class="dot"></span> En espera de aprobación de Visa</div>
+      <div class="status"><span class="dot live" id="syncDot"></span> <span id="syncText">Sincronizado en la nube</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="login-screen wrap" id="loginScreen">
+  <div class="login-card">
+    <div class="monogram">CA</div>
+    <h2>Acceso</h2>
+    <div class="tag">Administrador o invitado</div>
+    <div class="field"><label>Correo</label><input id="liEmail" type="email" placeholder="correo@ejemplo.com"></div>
+    <div class="field"><label>Contraseña</label><input id="liPass" type="password" placeholder="••••••••"></div>
+    <button class="btn" onclick="doLogin()">Entrar</button>
+    <div class="login-err" id="liErr"></div>
+  </div>
+</div>
+
+<div class="wrap" id="appContent">
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total Erogado</div><div class="value num" id="kTotal">$0</div></div>
+    <div class="kpi"><div class="label">Por Persona</div><div class="value num" id="kShare">$0</div></div>
+    <div class="kpi"><div class="label">Movimientos</div><div class="value num sm" id="kCount">0</div></div>
+    <div class="kpi"><div class="label">Aportantes</div><div class="value num sm" id="kPeople">0</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head"><h2>Libro de Gastos</h2><span class="hint">MXN</span></div>
+      <table>
+        <thead><tr><th>Concepto</th><th>Pagó</th><th class="r">Monto</th><th>Comprobante</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="form">
+        <h3>Registrar nuevo gasto</h3>
+        <div class="frow">
+          <div><label>Concepto</label><input id="fConcepto" placeholder="Ej. Boletos de avión"></div>
+          <div><label>Categoría</label>
+            <select id="fCat"><option>Transporte</option><option>Viáticos</option><option>Pasaporte</option><option>Visa</option><option>Vuelo</option><option>Otro</option></select>
+          </div>
+          <div><label>Monto (MXN)</label><input id="fMonto" type="number" step="0.01" placeholder="0.00"></div>
+        </div>
+        <div class="frow2">
+          <div><label>Quién pagó</label><select id="fPago"></select></div>
+          <div><label>Link del ticket / comprobante</label><input id="fLink" placeholder="https://drive.google.com/..."></div>
+          <button class="btn" onclick="addExpense()">Agregar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Aportaciones</h2><span class="hint">Aportado</span></div>
+      <div id="people"></div>
+      <div class="settle-foot"><span>Total Aportado</span><b class="num" id="fShare">$0</b></div>
+      <div class="addp">
+        <input id="newName" placeholder="Nombre del aportante">
+        <button class="btn btn-ghost" onclick="addPerson()">+ Añadir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn btn-ghost" onclick="loadData()">Recargar</button>
+    <button class="btn btn-ghost" onclick="window.print()">Imprimir / PDF</button>
+    <button class="btn btn-ghost" onclick="doLogout()">Cerrar sesión</button>
+  </div>
+  <footer>Documento privado &middot; Edición solo para el administrador</footer>
+</div>
+
+<script>
+// ====== CONFIG ======
+const SUPABASE_URL = 'https://rciqjzagiekcxqspwsjh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjaXFqemFnaWVrY3hxc3B3c2poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxMDE4MDQsImV4cCI6MjA5MDY3NzgwNH0.fD_zJgZbcWAaeYDY0lp7sIEjiAXEGlhFLha1DWVD4DA';
+const ADMIN_EMAIL = 'vincicanvaino@gmail.com';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// ====================
+
+let data = {people:[], expenses:[]};
+let rtReady = false;
+let isAdmin = false;
+const fmt = n => '$' + (Number(n)||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- AUTH ---------- */
+function showLogin(){
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('appContent').style.display='none';
+  document.getElementById('statusbar').style.display='none';
+}
+function showApp(session){
+  isAdmin = !!(session && session.user && session.user.email === ADMIN_EMAIL);
+  document.body.classList.toggle('viewer', !isAdmin);
+  document.getElementById('roleText').textContent = isAdmin ? 'Administrador' : 'Solo lectura';
+  document.getElementById('roleDot').style.background = isAdmin ? 'var(--green)' : 'var(--gold)';
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appContent').style.display='block';
+  document.getElementById('statusbar').style.display='flex';
+  initRealtime(); loadData();
+}
+async function doLogin(){
+  const email = document.getElementById('liEmail').value.trim();
+  const password = document.getElementById('liPass').value;
+  const err = document.getElementById('liErr'); err.textContent='';
+  const { error } = await sb.auth.signInWithPassword({email, password});
+  if(error){ err.textContent='Correo o contraseña incorrectos.'; }
+}
+async function doLogout(){ await sb.auth.signOut(); }
+document.getElementById('liPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+sb.auth.onAuthStateChange((_e, session)=>{ session ? showApp(session) : showLogin(); });
+sb.auth.getSession().then(({data:{session}})=>{ session ? showApp(session) : showLogin(); });
+
+/* ---------- DATOS ---------- */
+function setSync(ok){
+  document.getElementById('syncText').textContent = ok ? 'Sincronizado en la nube' : 'Error de conexión';
+  document.getElementById('syncDot').style.background = ok ? 'var(--green)' : 'var(--burgundy)';
+}
+async function loadData(){
+  try{
+    const [pe, ex] = await Promise.all([
+      sb.from('people').select('*').order('created_at'),
+      sb.from('expenses').select('*').order('created_at')
+    ]);
+    if(pe.error || ex.error) throw (pe.error || ex.error);
+    data.people = pe.data || [];
+    data.expenses = ex.data || [];
+    setSync(true); render();
+  }catch(e){ console.error(e); setSync(false); }
+}
+function totals(){
+  const total = data.expenses.reduce((a,e)=>a+(Number(e.monto)||0),0);
+  const n = data.people.length || 1;
+  return {total, n, share: total/n};
+}
+async function addExpense(){
+  const concepto = document.getElementById('fConcepto').value.trim();
+  const monto = parseFloat(document.getElementById('fMonto').value);
+  if(!concepto || isNaN(monto)){ alert('Escribe un concepto y un monto válido.'); return; }
+  const pago = document.getElementById('fPago').value || null;
+  const { error } = await sb.from('expenses').insert({
+    concepto, cat:document.getElementById('fCat').value, monto, pago,
+    link:document.getElementById('fLink').value.trim()
+  });
+  if(error){ alert('No se pudo guardar (¿tienes permisos de admin?).'); return; }
+  document.getElementById('fConcepto').value='';
+  document.getElementById('fMonto').value='';
+  document.getElementById('fLink').value='';
+  loadData();
+}
+async function delExpense(id){ await sb.from('expenses').delete().eq('id',id); loadData(); }
+async function setPago(eid,pid){ await sb.from('expenses').update({pago:pid||null}).eq('id',eid); loadData(); }
+async function editLink(id){
+  const e = data.expenses.find(x=>x.id===id);
+  const url = prompt('Pega el link del comprobante (Drive, foto, etc.). Déjalo vacío para quitarlo:', e ? (e.link||'') : '');
+  if(url === null) return;
+  await sb.from('expenses').update({ link: url.trim() }).eq('id', id);
+  loadData();
+}
+async function addPerson(){
+  const inp = document.getElementById('newName');
+  const name = inp.value.trim(); if(!name) return;
+  await sb.from('people').insert({name, ajuste:0});
+  inp.value=''; loadData();
+}
+async function delPerson(id){ await sb.from('people').delete().eq('id',id); loadData(); }
+async function editName(id,v){ await sb.from('people').update({name:v}).eq('id',id); }
+async function editAjuste(id,v){ await sb.from('people').update({ajuste:parseFloat(v)||0}).eq('id',id); loadData(); }
+
+function render(){
+  const t = totals();
+  document.getElementById('kTotal').textContent = fmt(t.total);
+  document.getElementById('kShare').textContent = fmt(t.share);
+  document.getElementById('kCount').textContent = data.expenses.length;
+  document.getElementById('kPeople').textContent = t.n;
+
+  document.getElementById('fPago').innerHTML =
+    '<option value="">— Sin asignar —</option>' +
+    data.people.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+
+  const tb = document.getElementById('tbody');
+  if(!data.expenses.length){
+    tb.innerHTML = '<tr><td colspan="5" class="empty">Aún no hay gastos registrados.</td></tr>';
+  } else {
+    const rows = data.expenses.map(e=>{
+      const payer = data.people.find(p=>p.id===e.pago);
+      const pagoCell = isAdmin
+        ? `<select onchange="setPago('${e.id}',this.value)" style="font-size:12px;padding:5px 7px"><option value="">—</option>${data.people.map(p=>`<option value="${p.id}" ${p.id===e.pago?'selected':''}>${p.name}</option>`).join('')}</select>`
+        : `<span>${payer ? payer.name : '—'}</span>`;
+      const linkView = e.link ? `<a class="lnk" href="${e.link}" target="_blank" rel="noopener">Ver ↗</a>` : '<span class="no-lnk">sin link</span>';
+      const compCell = isAdmin
+        ? `${linkView} <button class="lnk-edit" onclick="editLink('${e.id}')" title="Editar link">✎</button>`
+        : linkView;
+      const delCell = isAdmin ? `<button class="del" onclick="delExpense('${e.id}')">&times;</button>` : '';
+      return `<tr>
+        <td><span class="concepto">${e.concepto}</span><br><span class="cat">${e.cat||''}</span></td>
+        <td>${pagoCell}</td>
+        <td class="r"><span class="monto num">${fmt(e.monto)}</span></td>
+        <td>${compCell}</td>
+        <td class="r">${delCell}</td>
+      </tr>`;
+    }).join('');
+    const totalRow = `<tr class="total-row"><td>Total de gastos</td><td></td><td class="r"><span class="monto num">${fmt(t.total)}</span></td><td></td><td></td></tr>`;
+    tb.innerHTML = rows + totalRow;
+  }
+
+  let totalAportado = 0;
+  document.getElementById('people').innerHTML = data.people.map(p=>{
+    const aj = Number(p.ajuste)||0;
+    const aportado = t.share - aj;
+    totalAportado += aportado;
+    const nameEl = isAdmin
+      ? `<input class="person-name" value="${p.name}" onchange="editName('${p.id}',this.value)">`
+      : `<span class="person-name">${p.name}</span>`;
+    const ajusteEl = isAdmin
+      ? `Ajuste: <input type="number" step="0.01" value="${aj}" onchange="editAjuste('${p.id}',this.value)" style="width:80px;padding:3px 6px;font-size:12px;text-align:right">`
+      : `Ajuste: <b class="num">${fmt(aj)}</b>`;
+    const pdel = isAdmin ? `<button class="del" onclick="delPerson('${p.id}')">&times;</button>` : '';
+    return `<div class="person">
+      <div class="person-top">
+        ${nameEl}
+        <div style="text-align:right">
+          <span class="bal num" style="color:var(--ink)">${fmt(aportado)}</span>
+          <span class="bal-state" style="color:var(--ink-soft)">Aportado</span>
+        </div>
+      </div>
+      <div class="person-detail">
+        <span>${ajusteEl}</span>
+        ${pdel}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('fShare').textContent = fmt(totalAportado);
+}
+
+function initRealtime(){
+  if(rtReady) return; rtReady = true;
+  sb.channel('cuentas')
+    .on('postgres_changes',{event:'*',schema:'public',table:'expenses'},loadData)
+    .on('postgres_changes',{event:'*',schema:'public',table:'people'},loadData)
+    .subscribe();
+}
+</script>
+</body>
+</html>
